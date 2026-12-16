@@ -1,3 +1,4 @@
+import path from 'path';
 import cors from 'cors';
 import express from 'express';
 import * as helmetPkg from 'helmet';
@@ -20,7 +21,11 @@ export function ensureServerlessReady(): Promise<void> {
       await initDb();
       try {
         const check = await query<{ ok: number }>(
-          "SELECT 1 AS ok FROM users WHERE email = 'rafi.pratama@student.president.ac.id' LIMIT 1"
+          `SELECT 1 AS ok
+           FROM users u
+           JOIN schema_migrations m ON m.version = '002_resolution_proof.sql'
+           WHERE u.email = 'rafi.pratama@student.president.ac.id'
+           LIMIT 1`
         );
         if (check.rows.length > 0) {
           return;
@@ -111,8 +116,34 @@ export function createApp() {
     });
   }
 
-  // Serve uploaded attachment files safely
+  // Serve uploaded attachment files safely (disk first, DB fallback for serverless)
   app.use('/uploads', express.static(env.uploadDir));
+  app.get('/uploads/:filename', async (req, res, next) => {
+    try {
+      const safeName = path.basename(String(req.params.filename || ''));
+      if (!safeName) {
+        next();
+        return;
+      }
+      const result = await query<{ mime_type: string; file_data: Buffer | Uint8Array | null }>(
+        `SELECT mime_type, file_data
+         FROM ticket_attachments
+         WHERE file_url = $1 AND file_data IS NOT NULL
+         LIMIT 1`,
+        [`/uploads/${safeName}`]
+      );
+      const row = result.rows[0];
+      if (!row || !row.file_data) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', row.mime_type || 'application/octet-stream');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.send(Buffer.from(row.file_data));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   app.get('/', (_req, res) => {
     res.json({

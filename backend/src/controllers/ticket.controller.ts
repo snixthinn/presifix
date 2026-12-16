@@ -91,7 +91,8 @@ export async function assignTicketController(req: Request, res: Response, next: 
 export async function updateStatusController(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const parsed = updateStatusSchema.parse(req.body);
-    const data = await ticketService.updateTicketStatus(req.user!, String(req.params.id), parsed);
+    const files = Array.isArray(req.files) ? req.files : [];
+    const data = await ticketService.updateTicketStatus(req.user!, String(req.params.id), parsed, files);
     res.json({ success: true, data });
   } catch (err) {
     next(err);

@@ -98,6 +98,7 @@ export interface TicketAttachment {
   file_url: string;
   mime_type: string;
   file_size: number;
+  attachment_kind?: 'report' | 'resolution_proof';
   created_at: string;
 }
 

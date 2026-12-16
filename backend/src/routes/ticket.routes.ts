@@ -28,5 +28,9 @@ ticketRouter.get('/:id/history', getTicketHistoryController);
 
 ticketRouter.patch('/:id/priority', authorizeRoles('admin'), updatePriorityController);
 ticketRouter.post('/:id/assignments', authorizeRoles('admin'), assignTicketController);
-ticketRouter.patch('/:id/status', updateStatusController);
+ticketRouter.patch(
+  '/:id/status',
+  uploadAttachments.array('proof_files', 5),
+  updateStatusController
+);
 ticketRouter.post('/:id/comments', addCommentController);

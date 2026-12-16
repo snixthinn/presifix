@@ -383,4 +383,76 @@ describe('FacilityFlow REST API & Business Rules', () => {
       .set('Authorization', `Bearer ${tempToken}`);
     expect(blockedMe.status).toBe(403);
   });
+
+  it('stores and serves maintenance resolution proof attachments persistently', async () => {
+    const bRes = await request(app)
+      .get('/api/locations/buildings')
+      .set('Authorization', `Bearer ${studentToken}`);
+    const fRes = await request(app)
+      .get(`/api/locations/buildings/${bRes.body.data[0].id}/floors`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    const rRes = await request(app)
+      .get(`/api/locations/floors/${fRes.body.data[0].id}/rooms`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    const catRes = await request(app)
+      .get('/api/categories?ticket_type=complaint')
+      .set('Authorization', `Bearer ${studentToken}`);
+
+    const ticketRes = await request(app)
+      .post('/api/tickets')
+      .set('Authorization', `Bearer ${studentToken}`)
+      .send({
+        ticket_type: 'complaint',
+        category_id: catRes.body.data[0].id,
+        room_id: rRes.body.data[0].id,
+        title: 'Air conditioner dripping water near podium',
+        description: 'Water is dripping onto floor cables during lecture.',
+      });
+    expect(ticketRes.status).toBe(201);
+    const ticketId = ticketRes.body.data.id;
+
+    await request(app)
+      .patch(`/api/tickets/${ticketId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'under_review' });
+
+    const staffUsers = await request(app)
+      .get('/api/admin/users?role=maintenance_staff')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const techId = staffUsers.body.data.find((u: { email: string }) => u.email === 'budi.tech@campus.edu').id;
+
+    await request(app)
+      .post(`/api/tickets/${ticketId}/assignments`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ staff_id: techId });
+
+    await request(app)
+      .patch(`/api/tickets/${ticketId}/status`)
+      .set('Authorization', `Bearer ${staff1Token}`)
+      .send({ status: 'in_progress' });
+
+    const fakePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+    const resolveRes = await request(app)
+      .patch(`/api/tickets/${ticketId}/status`)
+      .set('Authorization', `Bearer ${staff1Token}`)
+      .field('status', 'resolved')
+      .field('resolution_notes', 'Cleared condensate pipe and attached photo proof.')
+      .attach('proof_files', fakePng, { filename: 'repair-proof.png', contentType: 'image/png' });
+    expect(resolveRes.status).toBe(200);
+
+    const detailRes = await request(app)
+      .get(`/api/tickets/${ticketId}`)
+      .set('Authorization', `Bearer ${studentToken}`);
+    expect(detailRes.status).toBe(200);
+    const proofs = detailRes.body.data.attachments.filter(
+      (a: { attachment_kind?: string }) => a.attachment_kind === 'resolution_proof'
+    );
+    expect(proofs).toHaveLength(1);
+    expect(proofs[0].file_name).toBe('repair-proof.png');
+    expect(proofs[0].file_data).toBeUndefined();
+
+    const assetRes = await request(app).get(proofs[0].file_url);
+    expect(assetRes.status).toBe(200);
+    expect(assetRes.headers['content-type']).toContain('image/png');
+  });
 });

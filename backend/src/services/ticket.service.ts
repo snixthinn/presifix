@@ -1,5 +1,6 @@
+import fs from 'fs';
 import type { AuthUser, TicketPriority, TicketStatus, TicketType } from '../types/domain.js';
-import { query, withTransaction } from '../db/index.js';
+import { query, withTransaction, type DbClient } from '../db/index.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/errors.js';
 import { recordAuditLog } from './audit.service.js';
 import { createNotification, notifyAdmins } from './notification.service.js';
@@ -44,6 +45,40 @@ export interface TicketFilterParams {
   room_id?: string;
   unresolved_only?: string;
   search?: string;
+}
+
+function readUploadedFileBuffer(file: Express.Multer.File): Buffer | null {
+  if (file.buffer && file.buffer.length > 0) return file.buffer;
+  if (file.path && fs.existsSync(file.path)) {
+    return fs.readFileSync(file.path);
+  }
+  return null;
+}
+
+async function saveTicketAttachments(
+  tx: DbClient,
+  ticketId: string,
+  uploadedBy: string,
+  files: Express.Multer.File[],
+  kind: 'report' | 'resolution_proof'
+): Promise<void> {
+  for (const file of files) {
+    const fileData = readUploadedFileBuffer(file);
+    await tx.query(
+      `INSERT INTO ticket_attachments (ticket_id, uploaded_by, file_name, file_url, mime_type, file_size, attachment_kind, file_data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        ticketId,
+        uploadedBy,
+        file.originalname,
+        `/uploads/${file.filename}`,
+        file.mimetype,
+        file.size,
+        kind,
+        fileData,
+      ]
+    );
+  }
 }
 
 export async function createTicket(
@@ -141,20 +176,7 @@ export async function createTicket(
       }
     }
 
-    for (const file of files) {
-      await tx.query(
-        `INSERT INTO ticket_attachments (ticket_id, uploaded_by, file_name, file_url, mime_type, file_size)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          ticket.id,
-          reporter.id,
-          file.originalname,
-          `/uploads/${file.filename}`,
-          file.mimetype,
-          file.size,
-        ]
-      );
-    }
+    await saveTicketAttachments(tx, ticket.id, reporter.id, files, 'report');
 
     // BR-008: Initial status history entry
     await tx.query(
@@ -324,7 +346,8 @@ export async function getTicketDetail(user: AuthUser, ticketId: string) {
   if (!ticket) throw new NotFoundError('Ticket not found');
 
   const attachmentsRes = await query(
-    `SELECT a.*, u.full_name AS uploaded_by_name
+    `SELECT a.id, a.ticket_id, a.uploaded_by, a.file_name, a.file_url, a.mime_type,
+            a.file_size, a.attachment_kind, a.created_at, u.full_name AS uploaded_by_name
      FROM ticket_attachments a
      JOIN users u ON u.id = a.uploaded_by
      WHERE a.ticket_id = $1
@@ -532,7 +555,8 @@ export async function updateTicketStatus(
     notes?: string;
     rejection_reason?: string;
     resolution_notes?: string;
-  }
+  },
+  files: Express.Multer.File[] = []
 ) {
   const ticket = await assertCanAccessTicket(user, ticketId);
 
@@ -583,6 +607,9 @@ export async function updateTicketStatus(
   if (input.status === 'resolved' && !resolutionNotes) {
     throw new ValidationError('Resolution notes are required when marking a ticket as resolved');
   }
+  if (files.length > 0 && input.status !== 'resolved') {
+    throw new ValidationError('Proof files can only be uploaded when resolving a ticket');
+  }
 
   return withTransaction(async (tx) => {
     const updatedRes = await tx.query<TicketRow>(
@@ -604,6 +631,10 @@ export async function updateTicketStatus(
         : input.status === 'resolved'
           ? resolutionNotes
           : input.notes?.trim() || `Status updated to ${input.status.replace('_', ' ')}`;
+
+    if (input.status === 'resolved' && files.length > 0) {
+      await saveTicketAttachments(tx, ticketId, user.id, files, 'resolution_proof');
+    }
 
     await tx.query(
       `INSERT INTO ticket_status_history (ticket_id, changed_by, old_status, new_status, notes)
@@ -638,6 +669,7 @@ export async function updateTicketStatus(
           ticket_number: ticket.ticket_number,
           old_status: ticket.status,
           new_status: input.status,
+          ...(input.status === 'resolved' ? { proof_count: files.length } : {}),
         },
       },
       tx

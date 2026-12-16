@@ -7,7 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { apiRequest, ApiError } from '../services/api';
 import type { TicketListItem, TicketPriority } from '../types';
 import { Button } from '../components/ui/Button';
-import { Modal } from '../components/ui/Modal';
+import { ResolveTicketModal } from '../components/ui/ResolveTicketModal';
 import { PriorityBadge, StatusBadge, TypeBadge } from '../components/ui/Badge';
 import { EmptyState, LoadingState } from '../components/ui/States';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
@@ -45,7 +45,6 @@ export function MaintenanceDashboard() {
   const [search, setSearch] = useState('');
 
   const [resolvingTicket, setResolvingTicket] = useState<TicketListItem | null>(null);
-  const [resolutionNotes, setResolutionNotes] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadAssigned = useCallback(async () => {
@@ -75,26 +74,6 @@ export function MaintenanceDashboard() {
       await loadAssigned();
     } catch (err) {
       addToast(err instanceof ApiError ? err.message : 'Unable to start work', 'error');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleResolveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resolvingTicket) return;
-    setBusyId(resolvingTicket.id);
-    try {
-      await apiRequest(`/api/tickets/${resolvingTicket.id}/status`, {
-        method: 'PATCH',
-        body: { status: 'resolved', resolution_notes: resolutionNotes.trim() },
-      });
-      addToast(`${resolvingTicket.ticket_number} marked as Resolved`, 'success');
-      setResolvingTicket(null);
-      setResolutionNotes('');
-      await loadAssigned();
-    } catch (err) {
-      addToast(err instanceof ApiError ? err.message : 'Could not resolve ticket', 'error');
     } finally {
       setBusyId(null);
     }
@@ -368,10 +347,7 @@ export function MaintenanceDashboard() {
                           size="sm"
                           variant="primary"
                           loading={busyId === t.id}
-                          onClick={() => {
-                            setResolvingTicket(t);
-                            setResolutionNotes('');
-                          }}
+                          onClick={() => setResolvingTicket(t)}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Mark resolved
@@ -392,38 +368,14 @@ export function MaintenanceDashboard() {
         )}
       </motion.div>
 
-      <Modal
+      <ResolveTicketModal
         open={Boolean(resolvingTicket)}
         onClose={() => setResolvingTicket(null)}
-        title="Resolve assigned ticket"
-        subtitle={resolvingTicket ? `${resolvingTicket.ticket_number} — ${resolvingTicket.title}` : ''}
-      >
-        <form onSubmit={handleResolveSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="maint-resolution" className="block text-xs font-semibold mb-1.5">
-              Resolution notes *
-            </label>
-            <textarea
-              id="maint-resolution"
-              required
-              minLength={5}
-              rows={4}
-              value={resolutionNotes}
-              onChange={(e) => setResolutionNotes(e.target.value)}
-              placeholder="Document the completed repair or setup details..."
-              className="ff-input p-3 text-sm"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setResolvingTicket(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={busyId === resolvingTicket?.id}>
-              Complete &amp; resolve
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        ticketId={resolvingTicket?.id ?? null}
+        ticketLabel={resolvingTicket ? `${resolvingTicket.ticket_number} — ${resolvingTicket.title}` : ''}
+        requireProof={true}
+        onResolved={loadAssigned}
+      />
     </div>
   );
 }

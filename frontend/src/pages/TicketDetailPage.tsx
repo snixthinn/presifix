@@ -15,9 +15,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest, ApiError, resolveAssetUrl } from '../services/api';
-import type { TicketDetailResponse, TicketPriority, TicketStatus, User } from '../types';
+import type { TicketAttachment, TicketDetailResponse, TicketPriority, TicketStatus, User } from '../types';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { ResolveTicketModal } from '../components/ui/ResolveTicketModal';
 import { PriorityBadge, StatusBadge, TypeBadge, formatRoleLabel } from '../components/ui/Badge';
 import { LoadingState } from '../components/ui/States';
 import { FF_EASE, FF_SPRING, SignalConnector } from '../components/ui/MotionPrimitives';
@@ -42,6 +43,64 @@ const STAGE_INDEX: Record<TicketStatus, number> = {
   rejected: -1,
 };
 
+function AttachmentCard({
+  att,
+  badge,
+}: {
+  att: TicketAttachment;
+  badge?: string;
+}) {
+  const isImage = att.mime_type.startsWith('image/');
+  const assetUrl = resolveAssetUrl(att.file_url);
+  return (
+    <a
+      href={assetUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="group rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)] hover:border-[var(--ff-accent)] overflow-hidden transition-all shadow-2xs hover:shadow-md flex flex-col"
+    >
+      {isImage ? (
+        <div className="relative overflow-hidden bg-slate-100">
+          <img
+            src={assetUrl}
+            alt={att.file_name}
+            className="ff-zoom-img w-full h-36 object-cover"
+          />
+          {badge && (
+            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-700/90 text-white text-[10px] font-mono-code font-semibold shadow-xs">
+              {badge}
+            </span>
+          )}
+        </div>
+      ) : (
+        <div className="relative h-20 flex items-center justify-center text-[var(--ff-muted)] bg-white">
+          <FileText className="w-6 h-6" />
+          {badge && (
+            <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-700/90 text-white text-[10px] font-mono-code font-semibold">
+              {badge}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs bg-white border-t border-[var(--ff-border)]">
+        <div className="min-w-0">
+          <span className="truncate block font-semibold group-hover:text-[var(--ff-accent)] transition-colors">
+            {att.file_name}
+          </span>
+          {att.uploaded_by_name && (
+            <span className="truncate block text-[10.5px] text-[var(--ff-muted)]">
+              By {att.uploaded_by_name}
+            </span>
+          )}
+        </div>
+        <span className="font-mono-code text-[var(--ff-muted)] shrink-0">
+          {Math.max(1, Math.round(att.file_size / 1024))} KB
+        </span>
+      </div>
+    </a>
+  );
+}
+
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
@@ -64,7 +123,6 @@ export function TicketDetailPage() {
   const [rejectionReason, setRejectionReason] = useState('');
 
   const [resolveModalOpen, setResolveModalOpen] = useState(false);
-  const [resolutionNotes, setResolutionNotes] = useState('');
 
   const [reopenModalOpen, setReopenModalOpen] = useState(false);
   const [reopenNotes, setReopenNotes] = useState('');
@@ -116,6 +174,8 @@ export function TicketDetailPage() {
   }
 
   const { ticket, attachments, comments, history, assignments } = detail;
+  const reportAttachments = attachments.filter((a) => a.attachment_kind !== 'resolution_proof');
+  const proofAttachments = attachments.filter((a) => a.attachment_kind === 'resolution_proof');
   const isAdmin = user?.role === 'admin';
   const isStaff = user?.role === 'maintenance_staff';
   const isReporter = user?.id === ticket.reporter_id;
@@ -140,10 +200,8 @@ export function TicketDetailPage() {
       });
       addToast(`Ticket moved to ${status.replace('_', ' ')}`, 'success');
       setRejectModalOpen(false);
-      setResolveModalOpen(false);
       setReopenModalOpen(false);
       setRejectionReason('');
-      setResolutionNotes('');
       setReopenNotes('');
       await loadDetail();
     } catch (err) {
@@ -334,64 +392,51 @@ export function TicketDetailPage() {
               </div>
             )}
 
-            {ticket.resolution_notes && (
-              <div className="rounded-xl border-l-3 border-l-emerald-600 border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-950">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Resolution notes
+            {(ticket.resolution_notes || proofAttachments.length > 0) && (
+              <div className="rounded-xl border-l-3 border-l-emerald-600 border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 space-y-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-950">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Resolution notes &amp; verified proof
+                    </div>
+                    {ticket.resolved_at && (
+                      <span className="text-[11px] text-emerald-800 font-mono-code">
+                        {new Date(ticket.resolved_at).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  {ticket.resolution_notes && (
+                    <p className="text-xs text-emerald-950 whitespace-pre-wrap leading-relaxed">
+                      {ticket.resolution_notes}
+                    </p>
+                  )}
                 </div>
-                <p className="text-xs text-emerald-950 whitespace-pre-wrap leading-relaxed">
-                  {ticket.resolution_notes}
-                </p>
-                {ticket.resolved_at && (
-                  <p className="text-[11px] text-emerald-800 font-mono-code pt-1">
-                    Resolved {new Date(ticket.resolved_at).toLocaleString()}
-                  </p>
+
+                {proofAttachments.length > 0 && (
+                  <div className="pt-2 border-t border-emerald-200/80 space-y-2">
+                    <p className="text-[11px] font-mono-code font-semibold uppercase tracking-wider text-emerald-900">
+                      Proof of completion ({proofAttachments.length})
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {proofAttachments.map((att) => (
+                        <AttachmentCard key={att.id} att={att} badge="Verified Proof" />
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             )}
 
-            {attachments.length > 0 && (
+            {reportAttachments.length > 0 && (
               <div className="pt-3 space-y-2.5">
                 <h2 className="text-[11px] font-mono-code font-semibold uppercase tracking-wider text-[var(--ff-muted)]">
-                  Attachments ({attachments.length})
+                  Reporter Attachments ({reportAttachments.length})
                 </h2>
                 <div className="grid sm:grid-cols-2 gap-3">
-                  {attachments.map((att) => {
-                    const isImage = att.mime_type.startsWith('image/');
-                    const assetUrl = resolveAssetUrl(att.file_url);
-                    return (
-                      <a
-                        key={att.id}
-                        href={assetUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)] hover:border-[var(--ff-accent)] overflow-hidden transition-all shadow-2xs hover:shadow-md flex flex-col"
-                      >
-                        {isImage ? (
-                          <div className="overflow-hidden bg-slate-100">
-                            <img
-                              src={assetUrl}
-                              alt={att.file_name}
-                              className="ff-zoom-img w-full h-36 object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div className="h-20 flex items-center justify-center text-[var(--ff-muted)]">
-                            <FileText className="w-6 h-6" />
-                          </div>
-                        )}
-                        <div className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs bg-white border-t border-[var(--ff-border)]">
-                          <span className="truncate font-semibold group-hover:text-[var(--ff-accent)] transition-colors">
-                            {att.file_name}
-                          </span>
-                          <span className="font-mono-code text-[var(--ff-muted)] shrink-0">
-                            {Math.round(att.file_size / 1024)} KB
-                          </span>
-                        </div>
-                      </a>
-                    );
-                  })}
+                  {reportAttachments.map((att) => (
+                    <AttachmentCard key={att.id} att={att} />
+                  ))}
                 </div>
               </div>
             )}
@@ -823,44 +868,14 @@ export function TicketDetailPage() {
         </form>
       </Modal>
 
-      <Modal
+      <ResolveTicketModal
         open={resolveModalOpen}
         onClose={() => setResolveModalOpen(false)}
-        title="Mark work as resolved"
-        subtitle="Document the completed repair or setup (mandatory)."
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleStatusTransition('resolved', { resolution_notes: resolutionNotes });
-          }}
-          className="space-y-4"
-        >
-          <div>
-            <label htmlFor="resolution-notes" className="block text-xs font-semibold mb-1.5">
-              Resolution notes *
-            </label>
-            <textarea
-              id="resolution-notes"
-              required
-              minLength={5}
-              rows={4}
-              value={resolutionNotes}
-              onChange={(e) => setResolutionNotes(e.target.value)}
-              placeholder="Describe parts replaced, tests performed, and final condition..."
-              className="ff-input p-3 text-sm"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => setResolveModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={actionBusy}>
-              Submit resolution
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        ticketId={ticket.id}
+        ticketLabel={`${ticket.ticket_number} — ${ticket.title}`}
+        requireProof={isStaff}
+        onResolved={loadDetail}
+      />
 
       <Modal
         open={reopenModalOpen}

@@ -174,6 +174,25 @@ CREATE TRIGGER set_tickets_updated_at
     EXECUTE FUNCTION trigger_set_updated_at();
 `;
 
+const EMBEDDED_002_RESOLUTION_PROOF_SQL = `
+ALTER TABLE ticket_attachments
+    ADD COLUMN IF NOT EXISTS attachment_kind VARCHAR(30) NOT NULL DEFAULT 'report';
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'ticket_attachments_kind_check'
+    ) THEN
+        ALTER TABLE ticket_attachments
+            ADD CONSTRAINT ticket_attachments_kind_check
+            CHECK (attachment_kind IN ('report', 'resolution_proof'));
+    END IF;
+END $$;
+
+ALTER TABLE ticket_attachments
+    ADD COLUMN IF NOT EXISTS file_data BYTEA NULL;
+`;
+
 export async function runMigrations(): Promise<void> {
   await execRaw(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -190,13 +209,18 @@ export async function runMigrations(): Promise<void> {
   const migrationsDir = candidateDirs.find((dir) => fs.existsSync(dir));
 
   if (!migrationsDir) {
-    const existing = await query<{ version: string }>(
-      'SELECT version FROM schema_migrations WHERE version = $1',
-      ['001_init.sql']
-    );
-    if (existing.rows.length === 0) {
-      await execRaw(EMBEDDED_001_INIT_SQL);
-      await query('INSERT INTO schema_migrations (version) VALUES ($1)', ['001_init.sql']);
+    const embeddedMigrations: Array<[string, string]> = [
+      ['001_init.sql', EMBEDDED_001_INIT_SQL],
+      ['002_resolution_proof.sql', EMBEDDED_002_RESOLUTION_PROOF_SQL],
+    ];
+    for (const [version, sql] of embeddedMigrations) {
+      const existing = await query<{ version: string }>(
+        'SELECT version FROM schema_migrations WHERE version = $1',
+        [version]
+      );
+      if (existing.rows.length > 0) continue;
+      await execRaw(sql);
+      await query('INSERT INTO schema_migrations (version) VALUES ($1)', [version]);
     }
     return;
   }
