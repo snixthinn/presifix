@@ -426,12 +426,19 @@ describe('FacilityFlow REST API & Business Rules', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ staff_id: techId });
 
+    const fakePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+    const invalidStageProof = await request(app)
+      .patch(`/api/tickets/${ticketId}/status`)
+      .set('Authorization', `Bearer ${staff1Token}`)
+      .field('status', 'in_progress')
+      .attach('proof_files', fakePng, { filename: 'early-proof.png', contentType: 'image/png' });
+    expect(invalidStageProof.status).toBe(400);
+
     await request(app)
       .patch(`/api/tickets/${ticketId}/status`)
       .set('Authorization', `Bearer ${staff1Token}`)
       .send({ status: 'in_progress' });
 
-    const fakePng = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
     const resolveRes = await request(app)
       .patch(`/api/tickets/${ticketId}/status`)
       .set('Authorization', `Bearer ${staff1Token}`)
