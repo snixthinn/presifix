@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import helmet from 'helmet';
+import * as helmetPkg from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
 import { getDbMode, query } from './db/index.js';
@@ -13,8 +13,13 @@ import { ticketRouter } from './routes/ticket.routes.js';
 export function createApp() {
   const app = express();
 
+  const helmetMiddleware = (
+    (helmetPkg as unknown as { default?: (opts?: Record<string, unknown>) => express.RequestHandler })
+      .default ?? (helmetPkg as unknown as (opts?: Record<string, unknown>) => express.RequestHandler)
+  );
+
   app.use(
-    helmet({
+    helmetMiddleware({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
