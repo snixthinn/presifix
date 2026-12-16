@@ -31,6 +31,7 @@ import {
   StaggerItem,
 } from '../components/ui/MotionPrimitives';
 import { PresUnivCrest } from '../components/ui/PresUnivCrest';
+import { LazyCampus3DMap } from '../components/campus/LazyCampus3DMap';
 
 type AuthTab = 'login' | 'register' | 'verify';
 type PreviewMode = 'reporter' | 'admin' | 'staff';
@@ -976,46 +977,54 @@ export function LandingAuthPage() {
             </div>
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeBuilding.code}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: FF_EASE }}
-              className="p-5 grid lg:grid-cols-12 gap-5 items-center"
-            >
-              <div className="lg:col-span-6 space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-[var(--ff-obsidian)] text-[#e4b653] font-mono-code text-[11px] font-semibold">
-                    {activeBuilding.code}
-                  </span>
-                  <span className="text-xs font-mono-code text-[var(--ff-muted)]">{activeBuilding.floors}</span>
-                </div>
-                <h3 className="font-display text-[15.5px] font-semibold text-[var(--ff-ink)]">
-                  {activeBuilding.name}
-                </h3>
-                <p className="text-xs text-[var(--ff-ink-secondary)] leading-relaxed">
-                  {activeBuilding.summary}
-                </p>
-              </div>
+          <div className="p-5 space-y-5">
+            <LazyCampus3DMap
+              selectedCode={selectedBuildingCode}
+              onSelectBuilding={setSelectedBuildingCode}
+              heightClassName="h-[260px] sm:h-[310px]"
+            />
 
-              <div className="lg:col-span-6 flex flex-wrap gap-1.5">
-                {activeBuilding.highlights.map((room, rIdx) => (
-                  <motion.span
-                    key={room}
-                    initial={{ opacity: 0, scale: 0.96 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.16, delay: rIdx * 0.03 }}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--ff-surface)] border border-[var(--ff-border)] text-xs text-[var(--ff-ink-secondary)]"
-                  >
-                    <MapPin className="w-3 h-3 text-[var(--ff-accent)] shrink-0" />
-                    {room}
-                  </motion.span>
-                ))}
-              </div>
-            </motion.div>
-          </AnimatePresence>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeBuilding.code}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: FF_EASE }}
+                className="grid lg:grid-cols-12 gap-5 items-center"
+              >
+                <div className="lg:col-span-6 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[var(--ff-obsidian)] text-[#e4b653] font-mono-code text-[11px] font-semibold">
+                      {activeBuilding.code}
+                    </span>
+                    <span className="text-xs font-mono-code text-[var(--ff-muted)]">{activeBuilding.floors}</span>
+                  </div>
+                  <h3 className="font-display text-[15.5px] font-semibold text-[var(--ff-ink)]">
+                    {activeBuilding.name}
+                  </h3>
+                  <p className="text-xs text-[var(--ff-ink-secondary)] leading-relaxed">
+                    {activeBuilding.summary}
+                  </p>
+                </div>
+
+                <div className="lg:col-span-6 flex flex-wrap gap-1.5">
+                  {activeBuilding.highlights.map((room, rIdx) => (
+                    <motion.span
+                      key={room}
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ duration: 0.16, delay: rIdx * 0.03 }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--ff-surface)] border border-[var(--ff-border)] text-xs text-[var(--ff-ink-secondary)]"
+                    >
+                      <MapPin className="w-3 h-3 text-[var(--ff-accent)] shrink-0" />
+                      {room}
+                    </motion.span>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </motion.section>
     </div>

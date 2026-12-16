@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useMotionValue, useSpring } from 'motion/react';
 
 export const FF_SPRING = {
   type: 'spring' as const,
@@ -94,6 +94,7 @@ interface SpotlightCardProps {
   className?: string;
   spotlightColor?: string;
   hoverLift?: boolean;
+  tilt3d?: boolean;
   onClick?: () => void;
   asButton?: boolean;
 }
@@ -103,25 +104,44 @@ export function SpotlightCard({
   className = '',
   spotlightColor = 'rgba(22, 68, 155, 0.065)',
   hoverLift = true,
+  tilt3d = true,
   onClick,
   asButton = false,
 }: SpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement | HTMLButtonElement>(null);
   const [coords, setCoords] = useState({ x: 0, y: 0, active: false });
 
+  const rawRotateX = useMotionValue(0);
+  const rawRotateY = useMotionValue(0);
+  const rotateX = useSpring(rawRotateX, { stiffness: 260, damping: 24, mass: 0.6 });
+  const rotateY = useSpring(rawRotateY, { stiffness: 260, damping: 24, mass: 0.6 });
+
+  const canTilt =
+    tilt3d &&
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: fine)').matches &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const handleMove = (e: React.MouseEvent) => {
     const el = cardRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    setCoords({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-      active: true,
-    });
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setCoords({ x, y, active: true });
+
+    if (canTilt && rect.width > 0 && rect.height > 0) {
+      const normX = (x / rect.width - 0.5) * 2;
+      const normY = (y / rect.height - 0.5) * 2;
+      rawRotateX.set(-normY * 3.2);
+      rawRotateY.set(normX * 3.2);
+    }
   };
 
   const handleLeave = () => {
     setCoords((prev) => ({ ...prev, active: false }));
+    rawRotateX.set(0);
+    rawRotateY.set(0);
   };
 
   const sharedClasses = `relative overflow-hidden rounded-xl border border-[var(--ff-border)] bg-white shadow-[var(--ff-shadow-card)] transition-all duration-200 ${
@@ -129,6 +149,10 @@ export function SpotlightCard({
       ? 'hover:border-[var(--ff-border-strong)] hover:shadow-[var(--ff-shadow-elevated)] hover:-translate-y-0.5'
       : ''
   } ${className}`;
+
+  const tiltStyle = canTilt
+    ? { transformPerspective: 950, rotateX, rotateY, transformStyle: 'preserve-3d' as const }
+    : undefined;
 
   const overlay = (
     <>
@@ -153,6 +177,7 @@ export function SpotlightCard({
       <motion.button
         ref={cardRef as React.RefObject<HTMLButtonElement>}
         type="button"
+        style={tiltStyle}
         whileTap={{ scale: 0.985 }}
         onClick={onClick}
         onMouseMove={handleMove}
@@ -166,15 +191,16 @@ export function SpotlightCard({
   }
 
   return (
-    <div
+    <motion.div
       ref={cardRef as React.RefObject<HTMLDivElement>}
+      style={tiltStyle}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       className={sharedClasses}
     >
       {overlay}
       <div className="relative z-10">{children}</div>
-    </div>
+    </motion.div>
   );
 }
 

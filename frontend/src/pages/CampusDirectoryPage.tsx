@@ -21,6 +21,7 @@ import type { Building, Floor, Room } from '../types';
 import { EmptyState, LoadingState } from '../components/ui/States';
 import { AnimatedNumber } from '../components/ui/AnimatedNumber';
 import { FF_EASE, FF_SPRING, PageHeader, SpotlightCard, StaggerContainer, StaggerItem } from '../components/ui/MotionPrimitives';
+import { LazyCampus3DMap } from '../components/campus/LazyCampus3DMap';
 
 interface FloorWithRooms extends Floor {
   rooms: Room[];
@@ -192,6 +193,13 @@ export function CampusDirectoryPage() {
           </SpotlightCard>
         </StaggerItem>
       </StaggerContainer>
+
+      {/* Interactive 3D Jababeka Campus Model */}
+      <LazyCampus3DMap
+        selectedCode={selectedCode}
+        onSelectBuilding={(code) => setSelectedCode((prev) => (prev === code ? 'ALL' : code))}
+        heightClassName="h-[290px] sm:h-[340px]"
+      />
 
       {/* Search + Building Pill Filter */}
       <div className="rounded-2xl border border-[var(--ff-border)] bg-white p-4 shadow-[var(--ff-shadow-card)] space-y-3.5">
