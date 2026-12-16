@@ -1,34 +1,44 @@
-name: FacilityFlow CI
+name: PresiFix CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'feature/**']
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
+  verify-build-and-tests:
+    name: Verify Code Structure & Run Unit Tests
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Setup Node.js Environment
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Install Dependencies
         run: |
           npm ci
           npm --prefix backend ci
           npm --prefix frontend ci
 
-      - name: Run backend API & RBAC test suite
+      - name: Validate HTML & Asset Structure
+        run: |
+          test -f frontend/index.html
+          test -f frontend/public/presuniv-logo.jpg
+          test -f backend/src/db/migrations/001_init.sql
+          test -f backend/src/db/migrations/002_resolution_proof.sql
+
+      - name: Run Backend API & RBAC Unit Tests
         run: npm --prefix backend test
 
-      - name: Build backend TypeScript
+      - name: Build Backend TypeScript
         run: npm --prefix backend run build
 
-      - name: Build frontend React + Vite bundle
+      - name: Build Frontend React + Vite Bundle
         run: npm --prefix frontend run build
