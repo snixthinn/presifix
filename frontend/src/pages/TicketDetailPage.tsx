@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { apiRequest, ApiError } from '../services/api';
+import { apiRequest, ApiError, resolveAssetUrl } from '../services/api';
 import type { TicketDetailResponse, TicketPriority, TicketStatus, User } from '../types';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -359,10 +359,11 @@ export function TicketDetailPage() {
                 <div className="grid sm:grid-cols-2 gap-3">
                   {attachments.map((att) => {
                     const isImage = att.mime_type.startsWith('image/');
+                    const assetUrl = resolveAssetUrl(att.file_url);
                     return (
                       <a
                         key={att.id}
-                        href={att.file_url}
+                        href={assetUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="group rounded-xl border border-[var(--ff-border)] bg-[var(--ff-surface)] hover:border-[var(--ff-accent)] overflow-hidden transition-all shadow-2xs hover:shadow-md flex flex-col"
@@ -370,7 +371,7 @@ export function TicketDetailPage() {
                         {isImage ? (
                           <div className="overflow-hidden bg-slate-100">
                             <img
-                              src={att.file_url}
+                              src={assetUrl}
                               alt={att.file_name}
                               className="ff-zoom-img w-full h-36 object-cover"
                             />

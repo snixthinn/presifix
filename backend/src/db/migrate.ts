@@ -13,7 +13,12 @@ export async function runMigrations(): Promise<void> {
     );
   `);
 
-  const migrationsDir = path.resolve(__dirname, 'migrations');
+  const candidateDirs = [
+    path.resolve(__dirname, 'migrations'),
+    path.resolve(process.cwd(), 'src/db/migrations'),
+    path.resolve(process.cwd(), 'dist/db/migrations'),
+  ];
+  const migrationsDir = candidateDirs.find((dir) => fs.existsSync(dir)) || candidateDirs[0];
   const files = fs
     .readdirSync(migrationsDir)
     .filter((f) => f.endsWith('.sql'))
