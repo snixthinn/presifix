@@ -24,7 +24,15 @@ export async function initDb(customPgliteDir?: string): Promise<void> {
   if (initializedMode) return;
 
   if (env.databaseUrl && !customPgliteDir) {
-    pgPool = new Pool({ connectionString: env.databaseUrl });
+    pgPool = new Pool({
+      connectionString: env.databaseUrl,
+      max: process.env.VERCEL ? 3 : 10,
+      connectionTimeoutMillis: 10000,
+      idleTimeoutMillis: 10000,
+    });
+    pgPool.on('error', (err) => {
+      console.error('[PresiFix PG Pool Error]', err);
+    });
     await pgPool.query('SELECT 1');
     initializedMode = 'pg';
     return;
@@ -56,10 +64,15 @@ export async function withMigrationLock(fn: () => Promise<void>): Promise<void> 
   if (pgPool) {
     const client = await pgPool.connect();
     try {
-      await client.query('SELECT pg_advisory_lock(958172)');
+      await client.query('BEGIN');
+      await client.query("SET LOCAL statement_timeout = '15000'");
+      await client.query('SELECT pg_advisory_xact_lock(958173)');
       await fn();
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw err;
     } finally {
-      await client.query('SELECT pg_advisory_unlock(958172)').catch(() => {});
       client.release();
     }
     return;

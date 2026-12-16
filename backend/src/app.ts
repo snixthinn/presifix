@@ -18,6 +18,16 @@ export function ensureServerlessReady(): Promise<void> {
   if (!vercelReadyPromise) {
     vercelReadyPromise = (async () => {
       await initDb();
+      try {
+        const check = await query<{ ok: number }>(
+          "SELECT 1 AS ok FROM users WHERE email = 'rafi.pratama@student.president.ac.id' LIMIT 1"
+        );
+        if (check.rows.length > 0) {
+          return;
+        }
+      } catch {
+        // Schema not created yet; fall through to migration + seed
+      }
       await withMigrationLock(async () => {
         await runMigrations();
         await seedDatabase();
@@ -82,7 +92,11 @@ export function createApp() {
   }
 
   if (process.env.VERCEL) {
-    app.use(async (_req, res, next) => {
+    app.use('/api', async (req, res, next) => {
+      if (req.method === 'OPTIONS') {
+        next();
+        return;
+      }
       try {
         await ensureServerlessReady();
         next();
