@@ -37,15 +37,6 @@ export function createApp() {
   app.get('/favicon.ico', (_req, res) => res.status(204).end());
   app.get('/favicon.png', (_req, res) => res.status(204).end());
 
-  const helmetMiddleware =
-    (helmetPkg as unknown as { default?: (opts?: Record<string, unknown>) => express.RequestHandler })
-      .default ?? (helmetPkg as unknown as (opts?: Record<string, unknown>) => express.RequestHandler);
-
-  app.use(
-    helmetMiddleware({
-      crossOriginResourcePolicy: { policy: 'cross-origin' },
-    })
-  );
   const allowedOrigins = new Set(
     env.corsOrigin
       .split(',')
@@ -56,17 +47,31 @@ export function createApp() {
     allowedOrigins.add('https://presifix.vercel.app');
   }
 
+  const corsMiddleware = cors({
+    origin: (origin, cb) => {
+      if (!origin) return cb(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.has(normalized) || /^https:\/\/presifix(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    optionsSuccessStatus: 204,
+  });
+
+  app.options('*', corsMiddleware);
+  app.use(corsMiddleware);
+
+  const helmetMiddleware =
+    (helmetPkg as unknown as { default?: (opts?: Record<string, unknown>) => express.RequestHandler })
+      .default ?? (helmetPkg as unknown as (opts?: Record<string, unknown>) => express.RequestHandler);
+
   app.use(
-    cors({
-      origin: (origin, cb) => {
-        if (!origin) return cb(null, true);
-        const normalized = origin.replace(/\/+$/, '');
-        if (allowedOrigins.has(normalized) || /^https:\/\/presifix(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)) {
-          return cb(null, true);
-        }
-        return cb(new Error(`CORS blocked for origin: ${origin}`));
-      },
-      credentials: true,
+    helmetMiddleware({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
   app.use(express.json({ limit: '2mb' }));
