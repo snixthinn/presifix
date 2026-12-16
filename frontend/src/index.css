@@ -1,0 +1,347 @@
+@import "tailwindcss";
+
+:root {
+  /* PresiFix — Presidential Institutional Palette + Rich Motion Tokens */
+  --ff-canvas: #f4f6fa;
+  --ff-bg: #ffffff;
+  --ff-surface: #f9fafc;
+  --ff-surface-muted: #edf1f6;
+
+  /* Matte Presidential Navy */
+  --ff-obsidian: #081529;
+  --ff-obsidian-elevated: #0f2240;
+  --ff-obsidian-border: rgba(255, 255, 255, 0.09);
+
+  /* Ink & Hairline Borders */
+  --ff-ink: #0b182d;
+  --ff-ink-secondary: #334155;
+  --ff-muted: #64748b;
+  --ff-border: rgba(11, 24, 45, 0.085);
+  --ff-border-strong: rgba(11, 24, 45, 0.16);
+
+  /* Authoritative Royal Cobalt + Sky Signal + Academic Gold */
+  --ff-accent: #16449b;
+  --ff-accent-hover: #10357d;
+  --ff-accent-ink: #ffffff;
+  --ff-accent-soft: rgba(22, 68, 155, 0.07);
+  --ff-accent-glow: rgba(22, 68, 155, 0.22);
+  --ff-signal: #0284c7;
+  --ff-gold: #c28e27;
+  --ff-gold-light: #e4b653;
+  --ff-gold-soft: rgba(194, 142, 39, 0.1);
+
+  /* Typography */
+  --ff-font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --ff-font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --ff-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Precision Layered Shadows */
+  --ff-shadow-card:
+    0 1px 2px rgba(8, 21, 41, 0.04),
+    0 6px 20px -6px rgba(8, 21, 41, 0.06);
+  --ff-shadow-elevated:
+    0 2px 4px rgba(8, 21, 41, 0.04),
+    0 18px 42px -14px rgba(8, 21, 41, 0.14);
+
+  /* Motion tokens */
+  --m-in: 160ms;
+  --m-out: 120ms;
+  --m-press: 85ms;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--ff-canvas);
+  color: var(--ff-ink);
+  font-family: var(--ff-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--ff-font-display);
+  letter-spacing: -0.024em;
+}
+
+.font-mono-code {
+  font-family: var(--ff-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ff-accent);
+  outline-offset: 2px;
+}
+
+/* Architectural Campus Blueprint Surface */
+.ff-grid-bg {
+  background-color: var(--ff-canvas);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 20% -5%, rgba(22, 68, 155, 0.08), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 85% 10%, rgba(194, 142, 39, 0.06), transparent 60%),
+    linear-gradient(to right, rgba(11, 24, 45, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 24, 45, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.ff-workspace-bg {
+  background-color: var(--ff-canvas);
+  background-image:
+    radial-gradient(ellipse 60% 35% at 95% 0%, rgba(22, 68, 155, 0.04), transparent 60%),
+    radial-gradient(ellipse 40% 30% at 10% 100%, rgba(194, 142, 39, 0.025), transparent 60%);
+}
+
+/* Presidential Navy Surface */
+.ff-obsidian-panel {
+  background:
+    radial-gradient(ellipse 100% 60% at 10% 0%, rgba(37, 99, 235, 0.2), transparent 60%),
+    radial-gradient(ellipse 70% 40% at 95% 100%, rgba(194, 142, 39, 0.12), transparent 60%),
+    var(--ff-obsidian);
+}
+
+/* Hairline Accent Rule */
+.ff-presidential-rule {
+  background: linear-gradient(90deg, #081529 0%, #16449b 60%, #c28e27 100%);
+}
+
+/* Crisp Enterprise Inputs */
+.ff-input {
+  width: 100%;
+  border-radius: 9px;
+  border: 1px solid var(--ff-border-strong);
+  background-color: #ffffff;
+  color: var(--ff-ink);
+  transition:
+    border-color var(--m-out) var(--m-ease),
+    box-shadow var(--m-out) var(--m-ease),
+    background-color var(--m-out) var(--m-ease);
+}
+
+.ff-input:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+.ff-input:focus {
+  outline: none;
+  border-color: var(--ff-accent);
+  box-shadow: 0 0 0 3.5px rgba(22, 68, 155, 0.11);
+}
+
+/* Keyframes */
+@keyframes ffEnterUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ffToastBar {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ffPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+
+  70% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(2.15);
+    opacity: 0;
+  }
+}
+
+@keyframes ffSignalDash {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ffShimmerSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+@keyframes ffFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes ffBarGrow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.ff-fade-up {
+  animation: ffEnterUp 280ms var(--m-ease-enter) both;
+}
+
+.ff-stagger-item {
+  animation: ffEnterUp 280ms var(--m-ease-enter) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 12) * 24ms);
+}
+
+.ff-toast-bar {
+  transform-origin: left center;
+  animation: ffToastBar 4500ms linear forwards;
+}
+
+.ff-pulse-dot {
+  position: relative;
+}
+
+.ff-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: ffPulseRing 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.ff-signal-flow {
+  stroke-dasharray: 5 5;
+  animation: ffSignalDash 1.4s linear infinite;
+}
+
+.ff-shimmer-track {
+  position: relative;
+  overflow: hidden;
+}
+.ff-shimmer-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+  animation: ffShimmerSlide 2.2s ease-in-out infinite;
+}
+
+.ff-float-slow {
+  animation: ffFloatSlow 7s ease-in-out infinite;
+}
+
+.ff-bar-grow {
+  transform-origin: left center;
+  animation: ffBarGrow 520ms var(--m-ease-enter) both;
+}
+
+/* Tactile button physics */
+.ff-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color var(--m-out) var(--m-ease),
+    color var(--m-out) var(--m-ease),
+    border-color var(--m-out) var(--m-ease),
+    box-shadow var(--m-out) var(--m-ease),
+    transform var(--m-press) var(--m-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ff-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+
+  .ff-btn--primary:not(:disabled):hover {
+    box-shadow: 0 6px 18px -5px var(--ff-accent-glow);
+  }
+
+  .ff-btn:not(:disabled):active {
+    transform: translateY(1px) scale(0.985);
+  }
+}
+
+.ff-btn .ff-btn-arrow {
+  transition: transform var(--m-out) var(--m-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ff-btn:hover .ff-btn-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.ff-interactive-row {
+  transition:
+    background-color var(--m-out) var(--m-ease),
+    border-color var(--m-out) var(--m-ease),
+    box-shadow var(--m-out) var(--m-ease);
+}
+
+/* Image zoom inside frame */
+.ff-zoom-img {
+  transition: transform 480ms var(--m-ease-enter);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .ff-zoom-img {
+    transform: scale(1.035);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ff-pulse-dot::after,
+  .ff-signal-flow,
+  .ff-shimmer-track::after,
+  .ff-float-slow {
+    animation: none !important;
+  }
+}
