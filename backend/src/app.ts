@@ -46,9 +46,26 @@ export function createApp() {
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
+  const allowedOrigins = new Set(
+    env.corsOrigin
+      .split(',')
+      .map((s) => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+  if (process.env.VERCEL) {
+    allowedOrigins.add('https://presifix.vercel.app');
+  }
+
   app.use(
     cors({
-      origin: env.corsOrigin.split(',').map((s) => s.trim()),
+      origin: (origin, cb) => {
+        if (!origin) return cb(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.has(normalized) || /^https:\/\/presifix(-[a-z0-9-]+)?\.vercel\.app$/i.test(normalized)) {
+          return cb(null, true);
+        }
+        return cb(new Error(`CORS blocked for origin: ${origin}`));
+      },
       credentials: true,
     })
   );
