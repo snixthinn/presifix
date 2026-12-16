@@ -22,7 +22,8 @@ Pre-seeded idempotently in `backend/src/db/seed.ts` (`ensurePresidentUniversityD
 
 ### 2. Redesigned Presidential UI & Modern Motion System
 - **Presidential Navy & Academic Gold Aesthetic** (`frontend/src/index.css`, `frontend/index.html`): Deep Presidential Navy (`#091b36`) navigation rail, Royal Cobalt (`#16449b`) primary actions, restrained Academic Gold (`#c6932c`) crest & hairline rules, paired with `Bricolage Grotesque`, `Plus Jakarta Sans`, and `JetBrains Mono` typography.
-- **Custom Vector Crest Emblem** (`frontend/src/components/ui/PresUnivCrest.tsx`): Bespoke architectural shield emblem across the landing header, desktop sidebar, and mobile navigation.
+- **Official President University Branding & Crest** (`frontend/public/presuniv-logo.jpg`, `frontend/src/components/ui/PresUnivCrest.tsx`): Official President University emblem across the landing header, sidebar navigation rail, and browser favicon.
+- **Interactive 3D Jababeka Campus Model** (`frontend/src/components/campus/Campus3DMap.tsx`, lazy-loaded via `LazyCampus3DMap.tsx`): Code-split Three.js WebGL campus visualization modeling all 8 buildings (`PU-A`, `ENG`, `LIB`, `SCI`, `PUCC`, `SBH`, `NBH`, `SPT`) with orbit controls, clickable building selection, and live camera focus.
 - **Physics-Driven Motion Layer** (`motion/react` + `frontend/src/components/ui/MotionPrimitives.tsx`):
   - Cursor-tracking `SpotlightCard` KPI bento cards, `AnimatedNumber` metric counters, and animated SVG ring gauges (`MiniRingGauge` on Admin Dashboard).
   - Shared-element `layoutId` spring indicators across sidebar links, auth tabs, ticket type switchers, maintenance queues, campus building pills, and directory management tabs.
@@ -32,7 +33,7 @@ Pre-seeded idempotently in `backend/src/db/seed.ts` (`ensurePresidentUniversityD
 - **Interactive Campus Directory (`/campus`)** (`frontend/src/pages/CampusDirectoryPage.tsx`): Searchable building/floor/classroom catalog across all 61 rooms with category tags (`Auditorium`, `Lab & Studio`, `Library & Study`, `PUSH Housing`, `Classroom`) and one-click **Report issue** / **Setup req** actions.
 - **Smart Ticket Submission (`/submit`)** (`frontend/src/pages/SubmitTicketPage.tsx`): Supports `?buildingId=&floorId=&roomId=` auto-prefill from `/campus`, dynamic `Building → Floor → Room` cascades, drag-and-drop evidence uploads, and a sticky **Live Ticket Blueprint** readiness preview.
 - **Reporter Portal (`/reporter`)**: Personal ticket tracking, segmented lifecycle bars, resolution confirmation, and ticket reopening.
-- **Maintenance Desk (`/maintenance`)**: Priority-sorted technician work orders (`critical` first), status transitions (`assigned → in_progress → resolved`), and mandatory resolution notes.
+- **Maintenance Desk (`/maintenance`) & Resolution Proof (`frontend/src/components/ui/ResolveTicketModal.tsx`)**: Priority-sorted technician work orders (`critical` first), status transitions (`assigned → in_progress → resolved`), mandatory resolution notes, and photo/PDF completion proof uploads stored persistently in PostgreSQL (`file_data BYTEA`) and displayed on ticket details.
 - **Operations Command (`/admin`) & Directory Management (`/admin/manage`)**: Real-time KPIs, date-range filtering, clickable status/priority distribution bars, technician workload matrix, quick dispatch modal, user/staff provisioning, 3-pane location management, category controls, and audit logs.
 - **Ticket Detail (`/tickets/:id`)**: Animated 6-stage lifecycle stepper, public/internal comments, attachment previews, chronological status timeline, and assignment history.
 
@@ -41,9 +42,9 @@ Pre-seeded idempotently in `backend/src/db/seed.ts` (`ensurePresidentUniversityD
 ## Architecture Overview
 
 - **Backend (`backend/`)**: Modular Express REST API (`routes/`, `controllers/`, `services/`, `validators/` with Zod, `middleware/` for JWT + live DB `account_status` RBAC, Multer file uploads, and centralized error handling).
-- **Database (`backend/src/db/migrations/001_init.sql`)**: 13 PostgreSQL tables (`users`, `buildings`, `floors`, `rooms`, `categories`, `tickets`, `ticket_assignments`, `ticket_attachments`, `ticket_comments`, `ticket_status_history`, `notifications`, `service_request_details`, `audit_logs`) with UUID PKs, `CHECK` constraints, partial unique index `idx_one_active_assignment`, performance indexes, and `updated_at` triggers.
+- **Database (`backend/src/db/migrations/001_init.sql`, `002_resolution_proof.sql`)**: 13 PostgreSQL tables (`users`, `buildings`, `floors`, `rooms`, `categories`, `tickets`, `ticket_assignments`, `ticket_attachments` with `attachment_kind` and persistent `file_data`, `ticket_comments`, `ticket_status_history`, `notifications`, `service_request_details`, `audit_logs`) with UUID PKs, `CHECK` constraints, partial unique index `idx_one_active_assignment`, performance indexes, and `updated_at` triggers.
 - **Database Engine Flexibility**:
-  - Connects via `pg.Pool` when `DATABASE_URL` is configured (e.g. Docker Compose / PostgreSQL 16).
+  - Connects via `pg.Pool` when `DATABASE_URL` is configured (e.g. Neon Serverless PostgreSQL on Vercel or Docker Compose PostgreSQL 16).
   - Runs embedded PostgreSQL (`@electric-sql/pglite` in `backend/data/pglite`) automatically in local development when `DATABASE_URL` is omitted.
 
 ---
@@ -102,3 +103,10 @@ npm run build
 ```
 
 A Postman v2.1 collection is included at `postman/FacilityFlow.postman_collection.json`.
+
+---
+
+## CI/CD & Production Hosting
+
+- **GitHub Actions (`.github/workflows/ci.yml`)**: `PresiFix CI Pipeline` validates structure/assets, runs the backend API & RBAC test suite (`vitest run`), and compiles both backend (`tsc`) and frontend (`tsc -b && vite build`) on pushes and pull requests.
+- **Vercel Production Deployment**: Frontend Vite app (`presifix.vercel.app`) and zero-config Express API (`presifix-api-theta.vercel.app`) backed by Neon PostgreSQL.
