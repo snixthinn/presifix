@@ -168,11 +168,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
 
-      {/* Desktop Left Presidential Navy Rail (stretches full page height; inner menu stays sticky) */}
-      <aside className="hidden lg:block lg:w-[254px] lg:shrink-0 ff-obsidian-panel text-slate-200 border-r border-slate-900 shadow-[4px_0_24px_-12px_rgba(8,21,41,0.35)]">
-        <div className="sticky top-0 h-screen flex flex-col">
+      {/* Desktop Left Presidential Navy Rail */}
+      <aside className="hidden lg:flex lg:flex-col lg:justify-between lg:w-[254px] lg:shrink-0 ff-obsidian-panel text-slate-200 border-r border-slate-900 shadow-[4px_0_24px_-12px_rgba(8,21,41,0.35)]">
+        <div className="flex flex-col">
           <div className="h-[2px] w-full ff-presidential-rule shrink-0" aria-hidden="true" />
-          <div className="h-15 px-4 flex items-center gap-3 border-b border-white/[0.08] shrink-0">
+          <div className="h-14 px-4 flex items-center gap-3 border-b border-white/[0.08] shrink-0">
             <Link to={homeRoute} className="group flex items-center gap-2.5 min-w-0">
               <motion.div whileHover={{ scale: 1.06 }} transition={FF_SPRING}>
                 <PresUnivCrest className="w-8.5 h-8.5 shrink-0" />
@@ -211,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          <nav className="flex-1 px-2.5 space-y-1 overflow-y-auto" aria-label="Workspace navigation">
+          <nav className="px-2.5 pb-4 space-y-1 overflow-x-hidden" aria-label="Workspace navigation">
             {navItems.map((item) => {
               const active = location.pathname === item.to;
               const Icon = item.icon;
@@ -248,29 +248,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+        </div>
 
-          {/* User Profile Card */}
-          <div className="p-2.5 border-t border-white/[0.08] bg-black/20 shrink-0">
-            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#16449b] to-[#0f2240] border border-[#e4b653]/30 text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                  {getInitials(user.full_name)}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">{user.full_name}</p>
-                  <p className="text-[11px] text-slate-400 truncate">{formatRoleLabel(user.role)}</p>
-                </div>
+        {/* User Profile Card pinned cleanly at bottom of full sidebar */}
+        <div className="mt-auto p-2.5 border-t border-white/[0.08] bg-black/20 shrink-0">
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#16449b] to-[#0f2240] border border-[#e4b653]/30 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                {getInitials(user.full_name)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white truncate">{user.full_name}</p>
+                <p className="text-[11px] text-slate-400 truncate">{formatRoleLabel(user.role)}</p>
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Sign out"
-                aria-label="Sign out"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-red-300 hover:bg-red-500/15 transition-colors shrink-0 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              aria-label="Sign out"
+              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-red-300 hover:bg-red-500/15 transition-colors shrink-0 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
       </aside>
