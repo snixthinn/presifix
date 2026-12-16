@@ -39,6 +39,17 @@ export function createApp() {
   // Serve uploaded attachment files safely
   app.use('/uploads', express.static(env.uploadDir));
 
+  app.get('/', (_req, res) => {
+    res.json({
+      success: true,
+      data: {
+        service: 'presifix-api',
+        university: 'President University',
+        health: '/api/health',
+      },
+    });
+  });
+
   // Health check endpoint (NFR-009)
   app.get('/api/health', async (_req, res) => {
     try {

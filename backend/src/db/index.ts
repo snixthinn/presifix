@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { Pool, type QueryResultRow } from 'pg';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite as PGliteType } from '@electric-sql/pglite';
 import { env } from '../config/env.js';
 
 export interface DbResult<T extends QueryResultRow = Record<string, unknown>> {
@@ -17,7 +17,7 @@ export interface DbClient {
 }
 
 let pgPool: Pool | null = null;
-let pgliteInstance: PGlite | null = null;
+let pgliteInstance: PGliteType | null = null;
 let initializedMode: 'pg' | 'pglite' | null = null;
 
 export async function initDb(customPgliteDir?: string): Promise<void> {
@@ -30,6 +30,12 @@ export async function initDb(customPgliteDir?: string): Promise<void> {
     return;
   }
 
+  if (process.env.VERCEL && !customPgliteDir) {
+    throw new Error('DATABASE_URL environment variable is required on Vercel deployment.');
+  }
+
+  // Dynamically import PGlite only when running locally/in-memory without DATABASE_URL
+  const { PGlite } = await import('@electric-sql/pglite');
   const targetDir = customPgliteDir ?? env.pgliteDir;
   if (targetDir !== 'memory://') {
     fs.mkdirSync(path.dirname(targetDir), { recursive: true });

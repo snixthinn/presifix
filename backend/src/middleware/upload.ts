@@ -5,7 +5,11 @@ import crypto from 'crypto';
 import { env } from '../config/env.js';
 import { ValidationError } from '../utils/errors.js';
 
-fs.mkdirSync(env.uploadDir, { recursive: true });
+try {
+  fs.mkdirSync(env.uploadDir, { recursive: true });
+} catch {
+  // Fallback handled per-request on serverless environments
+}
 
 const ALLOWED_MIME_TYPES = new Set([
   'image/jpeg',
@@ -17,6 +21,11 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
+    try {
+      fs.mkdirSync(env.uploadDir, { recursive: true });
+    } catch {
+      // Ignore if already exists
+    }
     cb(null, env.uploadDir);
   },
   filename: (_req, file, cb) => {
