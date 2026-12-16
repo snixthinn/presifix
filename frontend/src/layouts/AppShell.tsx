@@ -168,107 +168,109 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
 
-      {/* Desktop Left Presidential Navy Rail */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[254px] lg:shrink-0 lg:sticky lg:top-0 lg:h-screen ff-obsidian-panel text-slate-200 border-r border-slate-900 shadow-[4px_0_24px_-12px_rgba(8,21,41,0.35)]">
-        <div className="h-[2px] w-full ff-presidential-rule shrink-0" aria-hidden="true" />
-        <div className="h-15 px-4 flex items-center gap-3 border-b border-white/[0.08]">
-          <Link to={homeRoute} className="group flex items-center gap-2.5 min-w-0">
-            <motion.div whileHover={{ scale: 1.06 }} transition={FF_SPRING}>
-              <PresUnivCrest className="w-8.5 h-8.5 shrink-0" />
-            </motion.div>
-            <div className="min-w-0 leading-tight">
-              <span className="font-display font-semibold text-[15.5px] text-white tracking-tight block truncate">
-                PresiFix
-              </span>
-              <span className="text-[10.5px] font-mono-code font-medium text-[#e4b653] block truncate">
-                President University
-              </span>
-            </div>
-          </Link>
-        </div>
-
-        {/* Quick Jump Trigger inside Sidebar */}
-        <div className="px-3 pt-4 pb-1">
-          <button
-            type="button"
-            onClick={() => setCmdOpen(true)}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs text-slate-300 transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Search className="w-3.5 h-3.5 text-slate-400" />
-              <span>Quick jump...</span>
-            </span>
-            <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-mono-code text-slate-300">
-              <Command className="w-2.5 h-2.5" />K
-            </kbd>
-          </button>
-        </div>
-
-        <div className="px-4 pt-4 pb-1.5">
-          <span className="text-[10px] font-mono-code font-semibold uppercase tracking-[0.13em] text-slate-500">
-            {workspaceName}
-          </span>
-        </div>
-
-        <nav className="flex-1 px-2.5 space-y-1 overflow-y-auto" aria-label="Workspace navigation">
-          {navItems.map((item) => {
-            const active = location.pathname === item.to;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                aria-current={active ? 'page' : undefined}
-                className={`group relative flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${active ? 'text-white' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
-                  }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="sidebar-nav-active"
-                    transition={FF_SPRING}
-                    className="absolute inset-0 rounded-lg bg-white/[0.1] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    aria-hidden="true"
-                  />
-                )}
-                {active && (
-                  <motion.span
-                    layoutId="sidebar-nav-marker"
-                    transition={FF_SPRING}
-                    className="relative z-10 w-[3px] h-4 rounded-full bg-[var(--ff-gold-light)] -ml-1 mr-0.5"
-                    aria-hidden="true"
-                  />
-                )}
-                <Icon
-                  className={`w-4 h-4 relative z-10 shrink-0 transition-transform duration-150 group-hover:scale-105 ${active ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
-                    }`}
-                />
-                <span className="relative z-10 truncate">{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* User Profile Card */}
-        <div className="p-2.5 border-t border-white/[0.08] bg-black/20">
-          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#16449b] to-[#0f2240] border border-[#e4b653]/30 text-white text-xs font-semibold flex items-center justify-center shrink-0">
-                {getInitials(user.full_name)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-white truncate">{user.full_name}</p>
-                <p className="text-[11px] text-slate-400 truncate">{formatRoleLabel(user.role)}</p>
+      {/* Desktop Left Presidential Navy Rail (stretches full page height; inner menu stays sticky) */}
+      <aside className="hidden lg:block lg:w-[254px] lg:shrink-0 ff-obsidian-panel text-slate-200 border-r border-slate-900 shadow-[4px_0_24px_-12px_rgba(8,21,41,0.35)]">
+        <div className="sticky top-0 h-screen flex flex-col">
+          <div className="h-[2px] w-full ff-presidential-rule shrink-0" aria-hidden="true" />
+          <div className="h-15 px-4 flex items-center gap-3 border-b border-white/[0.08] shrink-0">
+            <Link to={homeRoute} className="group flex items-center gap-2.5 min-w-0">
+              <motion.div whileHover={{ scale: 1.06 }} transition={FF_SPRING}>
+                <PresUnivCrest className="w-8.5 h-8.5 shrink-0" />
+              </motion.div>
+              <div className="min-w-0 leading-tight">
+                <span className="font-display font-semibold text-[15.5px] text-white tracking-tight block truncate">
+                  PresiFix
+                </span>
+                <span className="text-[10.5px] font-mono-code font-medium text-[#e4b653] block truncate">
+                  President University
+                </span>
               </div>
-            </div>
+            </Link>
+          </div>
+
+          {/* Quick Jump Trigger inside Sidebar */}
+          <div className="px-3 pt-4 pb-1 shrink-0">
             <button
               type="button"
-              onClick={handleLogout}
-              title="Sign out"
-              aria-label="Sign out"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-red-300 hover:bg-red-500/15 transition-colors shrink-0 cursor-pointer"
+              onClick={() => setCmdOpen(true)}
+              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] text-xs text-slate-300 transition-colors cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-slate-400" />
+                <span>Quick jump...</span>
+              </span>
+              <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white/[0.08] text-[10px] font-mono-code text-slate-300">
+                <Command className="w-2.5 h-2.5" />K
+              </kbd>
             </button>
+          </div>
+
+          <div className="px-4 pt-4 pb-1.5 shrink-0">
+            <span className="text-[10px] font-mono-code font-semibold uppercase tracking-[0.13em] text-slate-500">
+              {workspaceName}
+            </span>
+          </div>
+
+          <nav className="flex-1 px-2.5 space-y-1 overflow-y-auto" aria-label="Workspace navigation">
+            {navItems.map((item) => {
+              const active = location.pathname === item.to;
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`group relative flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${active ? 'text-white' : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                    }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-nav-active"
+                      transition={FF_SPRING}
+                      className="absolute inset-0 rounded-lg bg-white/[0.1] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {active && (
+                    <motion.span
+                      layoutId="sidebar-nav-marker"
+                      transition={FF_SPRING}
+                      className="relative z-10 w-[3px] h-4 rounded-full bg-[var(--ff-gold-light)] -ml-1 mr-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon
+                    className={`w-4 h-4 relative z-10 shrink-0 transition-transform duration-150 group-hover:scale-105 ${active ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'
+                      }`}
+                  />
+                  <span className="relative z-10 truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* User Profile Card */}
+          <div className="p-2.5 border-t border-white/[0.08] bg-black/20 shrink-0">
+            <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#16449b] to-[#0f2240] border border-[#e4b653]/30 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                  {getInitials(user.full_name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white truncate">{user.full_name}</p>
+                  <p className="text-[11px] text-slate-400 truncate">{formatRoleLabel(user.role)}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-md text-slate-400 hover:text-red-300 hover:bg-red-500/15 transition-colors shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
