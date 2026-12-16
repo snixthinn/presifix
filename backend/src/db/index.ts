@@ -49,6 +49,24 @@ export function getDbMode(): 'pg' | 'pglite' | 'uninitialized' {
   return initializedMode ?? 'uninitialized';
 }
 
+export async function withMigrationLock(fn: () => Promise<void>): Promise<void> {
+  if (!initializedMode) {
+    await initDb();
+  }
+  if (pgPool) {
+    const client = await pgPool.connect();
+    try {
+      await client.query('SELECT pg_advisory_lock(958172)');
+      await fn();
+    } finally {
+      await client.query('SELECT pg_advisory_unlock(958172)').catch(() => {});
+      client.release();
+    }
+    return;
+  }
+  await fn();
+}
+
 export async function query<T extends QueryResultRow = Record<string, unknown>>(
   text: string,
   params: unknown[] = []

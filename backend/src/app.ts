@@ -3,20 +3,43 @@ import express from 'express';
 import * as helmetPkg from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
-import { getDbMode, query } from './db/index.js';
+import { getDbMode, initDb, query, withMigrationLock } from './db/index.js';
+import { runMigrations } from './db/migrate.js';
+import { seedDatabase } from './db/seed.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { adminRouter, categoryRouter, notificationRouter } from './routes/admin.routes.js';
 import { authRouter, userRouter } from './routes/auth.routes.js';
 import { locationRouter } from './routes/location.routes.js';
 import { ticketRouter } from './routes/ticket.routes.js';
 
+let vercelReadyPromise: Promise<void> | null = null;
+
+export function ensureServerlessReady(): Promise<void> {
+  if (!vercelReadyPromise) {
+    vercelReadyPromise = (async () => {
+      await initDb();
+      await withMigrationLock(async () => {
+        await runMigrations();
+        await seedDatabase();
+      });
+    })().catch((err) => {
+      vercelReadyPromise = null;
+      throw err;
+    });
+  }
+  return vercelReadyPromise;
+}
+
 export function createApp() {
   const app = express();
 
-  const helmetMiddleware = (
+  // Handle browser favicon probes immediately without touching database
+  app.get('/favicon.ico', (_req, res) => res.status(204).end());
+  app.get('/favicon.png', (_req, res) => res.status(204).end());
+
+  const helmetMiddleware =
     (helmetPkg as unknown as { default?: (opts?: Record<string, unknown>) => express.RequestHandler })
-      .default ?? (helmetPkg as unknown as (opts?: Record<string, unknown>) => express.RequestHandler)
-  );
+      .default ?? (helmetPkg as unknown as (opts?: Record<string, unknown>) => express.RequestHandler);
 
   app.use(
     helmetMiddleware({
@@ -34,6 +57,22 @@ export function createApp() {
 
   if (env.nodeEnv !== 'test') {
     app.use(morgan('dev'));
+  }
+
+  if (process.env.VERCEL) {
+    app.use(async (_req, res, next) => {
+      try {
+        await ensureServerlessReady();
+        next();
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Database initialization failed';
+        console.error('[PresiFix Serverless Init Error]', err);
+        res.status(500).json({
+          success: false,
+          error: { code: 'SERVERLESS_INIT_ERROR', message },
+        });
+      }
+    });
   }
 
   // Serve uploaded attachment files safely
@@ -91,3 +130,6 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+const app = createApp();
+export default app;
