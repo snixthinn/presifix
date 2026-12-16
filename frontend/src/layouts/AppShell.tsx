@@ -248,15 +248,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        {/* Campus Telemetry Footer */}
-        <div className="mx-3 mb-2.5 px-3 py-2 rounded-lg bg-white/[0.04] border border-white/[0.07] flex items-center justify-between text-[11px] text-slate-300">
-          <span className="inline-flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 ff-pulse-dot text-emerald-400" aria-hidden="true" />
-            Jababeka Campus
-          </span>
-          <span className="font-mono-code text-[10px] text-[#e4b653]">LIVE</span>
-        </div>
-
         {/* User Profile Card */}
         <div className="p-2.5 border-t border-white/[0.08] bg-black/20">
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg">

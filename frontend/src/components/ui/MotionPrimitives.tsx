@@ -26,9 +26,9 @@ export function PageTransition({
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10, filter: 'blur(3px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ duration: 0.28, ease: FF_EASE }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0, transitionEnd: { transform: 'none' } }}
+      transition={{ duration: 0.24, ease: FF_EASE }}
       className={className}
     >
       {children}
@@ -238,7 +238,7 @@ export function SignalConnector({
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: active ? 1 : 0 }}
-          transition={{ duration: 0.45, ease: FF_EASE }}
+          transition={{ duration: 1.35, ease: FF_EASE }}
           className={flowing ? 'ff-signal-flow' : ''}
         />
       </svg>

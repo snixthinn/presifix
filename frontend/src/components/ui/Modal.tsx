@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { FF_EASE } from './MotionPrimitives';
@@ -21,7 +22,9 @@ export function Modal({ open, onClose, title, subtitle, children }: ModalProps) 
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -29,7 +32,7 @@ export function Modal({ open, onClose, title, subtitle, children }: ModalProps) 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0b1120]/55 backdrop-blur-[4px] p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[#081529]/55 backdrop-blur-[5px] p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -64,6 +67,7 @@ export function Modal({ open, onClose, title, subtitle, children }: ModalProps) 
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

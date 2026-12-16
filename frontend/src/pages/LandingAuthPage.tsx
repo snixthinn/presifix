@@ -303,7 +303,7 @@ export function LandingAuthPage() {
     if (!autoCycle) return;
     const timer = setInterval(() => {
       setSelectedIdx((prev) => (prev + 1) % activeRows.length);
-    }, 3800);
+    }, 6500);
     return () => clearInterval(timer);
   }, [autoCycle, activeRows.length]);
 

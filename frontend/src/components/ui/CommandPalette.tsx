@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -154,7 +155,9 @@ export function CommandPalette({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, items, activeIndex, navigate, onClose]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -162,7 +165,7 @@ export function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] bg-[#081529]/55 backdrop-blur-[4px] p-4"
+          className="fixed inset-0 z-[60] flex items-start justify-center pt-[12vh] bg-[#081529]/55 backdrop-blur-[5px] p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Quick command palette"
@@ -255,6 +258,7 @@ export function CommandPalette({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
